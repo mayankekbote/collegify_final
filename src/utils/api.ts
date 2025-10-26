@@ -42,6 +42,7 @@ export interface College {
   fees: number;
   median_package: number;
   image_urls: string;
+  website?: string; // Optional since some existing colleges might not have it yet
 }
 
 export interface CollegeSearchParams {

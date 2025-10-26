@@ -105,7 +105,19 @@ const CollegeFinder: React.FC = () => {
 
     try {
       const response = await collegeAPI.search(searchParams);
-      setColleges(response.data);
+      // Filter colleges to only those whose cutoff_percentile lies within
+      // [enteredPercentile - 5, enteredPercentile + 1] (clamped to [0,100]).
+      // This prevents e.g. entering 100 from returning every college.
+      const p = Number(searchParams.percentile) || 0;
+      const lower = Math.max(0, p - 5);
+      const upper = Math.min(100, p + 1);
+
+      const filtered = (response.data || []).filter((college: College) => {
+        const cutoff = Number(college.cutoff_percentile) || 0;
+        return cutoff >= lower && cutoff <= upper;
+      });
+
+      setColleges(filtered);
     } catch (err: any) {
       setError(err.response?.data?.message || "Failed to search colleges");
     } finally {
@@ -448,7 +460,7 @@ const CollegeFinder: React.FC = () => {
                           className="detail-value"
                           style={{ fontWeight: 600, color: "#ffffff" }}
                         >
-                          {college.cutoff_percentile}%
+                          {Number(college.cutoff_percentile || 0).toFixed(3)}%
                         </span>
                       </div>
 
@@ -517,9 +529,11 @@ const CollegeFinder: React.FC = () => {
                           className="detail-value"
                           style={{ fontWeight: 600, color: "#ffffff" }}
                         >
-                          ₹{college.median_package} LPA
+                          ₹{Number(college.median_package || 0).toFixed(2)} LPA
                         </span>
                       </div>
+
+
 
                       <div
                         className="detail-item"
@@ -564,8 +578,42 @@ const CollegeFinder: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Optional: Add a CTA button or link here if needed */}
-                  {/* <button className="btn btn-outline" style={{ alignSelf: 'flex-start', marginTop: '1rem' }}>View Details</button> */}
+                  {/* Website button */}
+                  {college.website && (
+                    <div style={{ marginTop: "1.5rem", textAlign: "center" }}>
+                      <button
+                        onClick={() => window.open(college.website, '_blank')}
+                        className="btn btn-primary"
+                        style={{
+                          background: "rgba(29, 78, 216, 0.8)",
+                          color: "#ffffff",
+                          padding: "0.75rem 2rem",
+                          fontSize: "1rem",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "0.75rem",
+                          borderRadius: "8px",
+                          border: "1px solid rgba(255, 255, 255, 0.2)",
+                          transition: "all 0.2s ease",
+                          backdropFilter: "blur(8px)",
+                          width: "auto",
+                          minWidth: "200px"
+                        }}
+                        onMouseOver={(e) => {
+                          e.currentTarget.style.background = "rgba(29, 78, 216, 1)";
+                          e.currentTarget.style.transform = "translateY(-2px)";
+                          e.currentTarget.style.boxShadow = "0 4px 12px rgba(0, 0, 0, 0.2)";
+                        }}
+                        onMouseOut={(e) => {
+                          e.currentTarget.style.background = "rgba(29, 78, 216, 0.8)";
+                          e.currentTarget.style.transform = "translateY(0)";
+                          e.currentTarget.style.boxShadow = "none";
+                        }}
+                      >
+                        🌐 Visit Official Website
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             );
